@@ -86,6 +86,16 @@ The app needs `INTERNET` (playlists and segments) and `WAKE_LOCK` (Media3 wake/w
 
 Docs: [Getting started with ExoPlayer](https://developer.android.com/media/media3/exoplayer/hello-world), [Track selection](https://developer.android.com/media/media3/exoplayer/track-selection), [MediaSession](https://developer.android.com/media/media3/session/control-playback).
 
+## Contributing
+
+Issues and pull requests are welcome. Please keep the sample on stable Media3 APIs and run `./gradlew :app:assembleDebug :app:testDebugUnitTest` before you send a pull request.
+
+## Support
+
+If this demo helps you, you can buy me a cup of coffee. ☕
+
+[![Buy Me A Coffee](https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png)](https://www.buymeacoffee.com/halilozel1903)
+
 ## License
 
 Released under the [MIT License](LICENSE).
