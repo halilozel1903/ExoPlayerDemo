@@ -1,8 +1,21 @@
 # ExoPlayer Demo (AndroidX Media3)
 
+[![Android CI](https://github.com/halilozel1903/ExoPlayerDemo/actions/workflows/android.yml/badge.svg)](https://github.com/halilozel1903/ExoPlayerDemo/actions/workflows/android.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+![minSdk](https://img.shields.io/badge/minSdk-24-blue)
+![Media3](https://img.shields.io/badge/Media3-1.11.1-orange)
+
 Kotlin sample that plays adaptive **HLS**, **DASH**, and progressive video with [AndroidX Media3 ExoPlayer](https://developer.android.com/media/media3/exoplayer).
 
 This project uses **Media3 1.11.1** (`media3-exoplayer`, `media3-exoplayer-hls`, `media3-exoplayer-dash`, `media3-ui`, and `media3-session`), verified on [Google Maven](https://dl.google.com/dl/android/maven2/androidx/media3/media3-exoplayer/1.11.1/media3-exoplayer-1.11.1.pom) and the [Media3 release notes](https://developer.android.com/jetpack/androidx/releases/media3) (stable as of 10 September 2026).
+
+## Screenshots
+
+These are from an earlier version of the demo. The current build adds the speed, mute, resize, stats and retry overlays described below.
+
+![Playback controls and audio track menu](screen_1.png)
+
+![Speed, settings and audio track menus](screen_2.png)
 
 ## What the demo does
 
@@ -75,7 +88,7 @@ Docs: [Getting started with ExoPlayer](https://developer.android.com/media/media
 
 ## License
 
-MIT License. See the license text below.
+Released under the [MIT License](LICENSE).
 
 ```
 MIT License
@@ -85,9 +98,9 @@ Copyright (c) 2023 Halil OZEL
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
 in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, and/or sell copies of the Software, and
-to permit persons to whom the Software is furnished to do so, subject to the
-following conditions:
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
 The above copyright notice and this permission notice shall be included in all
 copies or substantial portions of the Software.
