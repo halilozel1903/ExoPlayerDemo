@@ -1,14 +1,16 @@
 package com.halil.ozel.exoplayerdemo
 
-/**
- * Cycles [androidx.media3.ui.AspectRatioFrameLayout] resize modes.
- * Values match Media3 1.11 `RESIZE_MODE_FIT` (0), `RESIZE_MODE_ZOOM` (4), `RESIZE_MODE_FILL` (3).
- */
+import androidx.annotation.OptIn
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.ui.AspectRatioFrameLayout
+
+/** The resize modes of [AspectRatioFrameLayout] that the resize button goes through. */
+@OptIn(UnstableApi::class)
 object ResizeModeCycle {
 
-    const val FIT = 0
-    const val ZOOM = 4
-    const val FILL = 3
+    const val FIT = AspectRatioFrameLayout.RESIZE_MODE_FIT
+    const val ZOOM = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+    const val FILL = AspectRatioFrameLayout.RESIZE_MODE_FILL
 
     private val modes: IntArray = intArrayOf(FIT, ZOOM, FILL)
 

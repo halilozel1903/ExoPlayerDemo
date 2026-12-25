@@ -1,125 +1,87 @@
-# ExoPlayer Demo (AndroidX Media3)
+# ExoPlayer Demo
 
-[![Android CI](https://github.com/halilozel1903/ExoPlayerDemo/actions/workflows/android.yml/badge.svg)](https://github.com/halilozel1903/ExoPlayerDemo/actions/workflows/android.yml)
+[![CI](https://github.com/halilozel1903/ExoPlayerDemo/actions/workflows/ci.yml/badge.svg)](https://github.com/halilozel1903/ExoPlayerDemo/actions/workflows/ci.yml)
+![Kotlin 2.5](https://img.shields.io/badge/Kotlin-2.5-7F52FF?logo=kotlin&logoColor=white)
+![Media3 1.11](https://img.shields.io/badge/Media3-1.11-34A853)
+![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-![minSdk](https://img.shields.io/badge/minSdk-24-blue)
-![Media3](https://img.shields.io/badge/Media3-1.11.1-orange)
 
-Kotlin sample that plays adaptive **HLS**, **DASH**, and progressive video with [AndroidX Media3 ExoPlayer](https://developer.android.com/media/media3/exoplayer).
+A Kotlin app that plays HLS, DASH and MP4 with ExoPlayer from [Jetpack Media3](https://developer.android.com/media/media3), and shows how to use what the player offers beyond play and pause.
 
-This project uses **Media3 1.11.1** (`media3-exoplayer`, `media3-exoplayer-hls`, `media3-exoplayer-dash`, `media3-ui`, and `media3-session`), verified on [Google Maven](https://dl.google.com/dl/android/maven2/androidx/media3/media3-exoplayer/1.11.1/media3-exoplayer-1.11.1.pom) and the [Media3 release notes](https://developer.android.com/jetpack/androidx/releases/media3) (stable as of 10 September 2026).
+<!-- shots -->
 
-## Screenshots
+The video is [Tears of Steel](https://mango.blender.org/), an open movie by the Blender Foundation (CC BY 3.0).
 
-These are from an earlier version of the demo. The current build adds the speed, mute, resize, stats and retry overlays described below.
+## Features
 
-![Playback controls and audio track menu](screen_1.png)
+- Pick the video quality, the audio track and the subtitles, or leave the choice to the player
+- Playback speed from half to double, mute, repeat and shuffle
+- Three ways to fit the video: whole picture, zoomed or stretched
+- Picture in picture, with the button or by leaving the app while a video plays
+- Full screen when you turn the phone
+- Live numbers in the corner: time played, bitrate, dropped frames and bandwidth
+- Headset and Bluetooth buttons control the player
+- Goes on at the same place, with the same settings, after a trip to another app
+- An error message with a button to try again
 
-![Speed, settings and audio track menus](screen_2.png)
+## How it works
 
-## What the demo does
-
-- Plays a short playlist of official Media3 demo samples via `ExoPlayer.setMediaItems` (`mediaId` on each item is used for CMCD).
-- Uses `androidx.media3.ui.PlayerView` with rewind / fast-forward (15s seek increments), next / previous, buffering indicator, subtitle button, **repeat** (`one` / `all`), and **shuffle**.
-- Restores the current item, playback position, play-when-ready, speed, mute, repeat, and shuffle across lifecycle events.
-- Lets you pick **video quality**, **audio**, and **text** tracks with `Player.trackSelectionParameters` and `TrackSelectionOverride` (the same Tracks APIs Media3 documents for manual selection).
-- Shows a retry overlay on `Player.Listener.onPlayerError` using the Media3 `PlaybackException` error code.
-- Publishes an in-activity `MediaSession` so headset, Bluetooth, and system media keys can control the same `ExoPlayer` instance while the activity is alive.
-- Picture-in-picture on API 26+: Home / PiP button uses `PictureInPictureParams`. Playback continues in PiP; overlay controls hide.
-- Overlay controls for playback speed (`0.5x`–`2.0x`), mute / unmute, and **resize mode** (`Fit` / `Zoom` / `Fill` via `PlayerView.resizeMode`).
-- **Audio**: `AudioAttributes` (`USAGE_MEDIA`, `AUDIO_CONTENT_TYPE_MOVIE`) with audio-focus handling, plus `setHandleAudioBecomingNoisy(true)` so playback pauses when a headset is unplugged.
-- **Locks**: `ExoPlayer.Builder.setWakeMode(C.WAKE_MODE_NETWORK)` so Media3 holds a `WakeLock` and `WifiLock` while the player is buffering or ready with `playWhenReady` (`WAKE_LOCK` is declared).
-- **Analytics**: `PlaybackStatsListener` plus `AnalyticsListener.onEvents` drive an overlay with play time, mean video bitrate, dropped frames, and bandwidth.
-- **Subtitles**: `PlayerView.subtitleView` uses `CaptionStyleCompat` (white outlined cues) and a larger fractional text size.
-- **Loading**: `DefaultMediaSourceFactory.setCmcdConfigurationFactory` sends [CMCD](https://developer.android.com/reference/androidx/media3/exoplayer/upstream/CmcdConfiguration) request headers, and `DefaultLoadErrorHandlingPolicy(6)` retries transient loads before failing.
-
-The sample URIs are taken from the [Media3 main demo media list](https://github.com/androidx/media/blob/release/demos/main/src/main/assets/media.exolist.json):
-
-| Sample | URI |
+| File | What to look at |
 | --- | --- |
-| Apple BIPBOP HLS (fMP4) | `https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8` |
-| Tears of Steel DASH HD (clear H264) | `https://storage.googleapis.com/wvmedia/clear/h264/tears/tears.mpd` |
-| Screens 480p (FMP4, H264) | `https://storage.googleapis.com/exoplayer-test-media-1/gen-3/screens/dash-vod-single-segment/video-avc-baseline-480.mp4` |
+| [`MainActivity`](app/src/main/java/com/halil/ozel/exoplayerdemo/MainActivity.kt) | Creates the player when the app becomes visible and releases it when it does not |
+| [`TrackSelectionHelper`](app/src/main/java/com/halil/ozel/exoplayerdemo/TrackSelectionHelper.kt) | Lists the tracks of the stream, and uses a `TrackSelectionOverride` to stay on one of them |
+| [`DemoStreams`](app/src/main/java/com/halil/ozel/exoplayerdemo/DemoStreams.kt) | The playlist. Add your own stream here |
+| [`PlaybackStatsText`](app/src/main/java/com/halil/ozel/exoplayerdemo/PlaybackStatsText.kt) | The line with the numbers of `PlaybackStatsListener` |
 
-DRM-protected entries from that list are intentionally omitted here (see the separate ExoPlayer DRM sample).
+The player is set up for real use:
 
-## MediaSession vs notification
+| Setting | What it does |
+| --- | --- |
+| `setAudioAttributes(…, true)` | Pauses for a phone call or for another app that plays sound |
+| `setHandleAudioBecomingNoisy(true)` | Pauses when the headphones are unplugged |
+| `setWakeMode(C.WAKE_MODE_NETWORK)` | Keeps the phone and the Wi-Fi awake while a video plays |
+| `DefaultLoadErrorHandlingPolicy(6)` | Tries a failed download six times before it gives up |
+| `CmcdConfiguration` | Sends [CMCD](https://developer.android.com/reference/androidx/media3/exoplayer/upstream/CmcdConfiguration) data that a CDN can use to help the player |
 
-`MediaSession.Builder(context, player)` is enough for media keys while the player is owned by `MainActivity`. A `MediaSessionService` / `PlayerNotificationManager` foreground notification is **not** used: this is still a foreground video demo (with PiP), not a background playback service.
+ExoPlayer needs one library for each kind of adaptive stream. After that, `MediaItem.fromUri(…)` finds out by itself what it has to play:
 
-## Requirements
-
-- JDK 17 (Android Gradle Plugin 8.11)
-- Android Studio Ladybug / Narwhal or newer (or command-line SDK)
-- Android SDK with `compileSdk` 36 / `targetSdk` 35
-- Device or emulator on **API 24+** with network access
-- Unit tests: `./gradlew :app:testDebugUnitTest`
-
-## Build and run
-
-From this directory:
-
-```bash
-./gradlew :app:assembleDebug
-./gradlew :app:testDebugUnitTest
+```kotlin
+implementation("androidx.media3:media3-exoplayer:1.11.2")
+implementation("androidx.media3:media3-exoplayer-hls:1.11.2")
+implementation("androidx.media3:media3-exoplayer-dash:1.11.2")
+implementation("androidx.media3:media3-ui:1.11.2")
 ```
 
-Install on a connected device:
+The player lives in the activity, so there is no playback in the background. For that you need a [`MediaSessionService`](https://developer.android.com/media/media3/session/background-playback).
+
+Videos with copy protection are in a project of their own: [ExoPlayerDrm](https://github.com/halilozel1903/ExoPlayerDrm).
+
+## Streams
+
+All three come from the [demo app of Media3](https://github.com/androidx/media/blob/release/demos/main/src/main/assets/media.exolist.json).
+
+| Stream | Format |
+| --- | --- |
+| Apple BIPBOP | HLS, with several audio tracks and subtitles |
+| Tears of Steel | DASH, from low quality to HD |
+| Screens | One MP4 file, 480p |
+
+## Run it
+
+Open the project in a current Android Studio and run the `app` configuration, or build it from the command line with JDK 21:
 
 ```bash
-./gradlew :app:installDebug
+git clone https://github.com/halilozel1903/ExoPlayerDemo.git
+cd ExoPlayerDemo
+./gradlew installDebug
 ```
 
-Or open the project in Android Studio, wait for Gradle sync, and run the `app` configuration.
-
-The app needs `INTERNET` (playlists and segments) and `WAKE_LOCK` (Media3 wake/wifi locks). Both are already declared.
-
-## Media3 modules
-
-| Artifact | Role |
-| --- | --- |
-| `androidx.media3:media3-exoplayer:1.11.1` | Player, `TrackSelectionParameters` |
-| `androidx.media3:media3-exoplayer-hls:1.11.1` | HLS `MediaSource` (from `MediaItem` URI) |
-| `androidx.media3:media3-exoplayer-dash:1.11.1` | DASH `MediaSource` (from `MediaItem` URI) |
-| `androidx.media3:media3-ui:1.11.1` | `PlayerView` / `PlayerControlView` |
-| `androidx.media3:media3-session:1.11.1` | `MediaSession` |
-
-Docs: [Getting started with ExoPlayer](https://developer.android.com/media/media3/exoplayer/hello-world), [Track selection](https://developer.android.com/media/media3/exoplayer/track-selection), [MediaSession](https://developer.android.com/media/media3/session/control-playback).
-
-## Contributing
-
-Issues and pull requests are welcome. Please keep the sample on stable Media3 APIs and run `./gradlew :app:assembleDebug :app:testDebugUnitTest` before you send a pull request.
+The tests run with `./gradlew testDebugUnitTest`.
 
 ## Support
 
-If this demo helps you, you can buy me a cup of coffee. ☕
-
-[![Buy Me A Coffee](https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png)](https://www.buymeacoffee.com/halilozel1903)
+If this project helped you, you can [buy me a coffee](https://www.buymeacoffee.com/halilozel1903).
 
 ## License
 
-Released under the [MIT License](LICENSE).
-
-```
-MIT License
-
-Copyright (c) 2023 Halil OZEL
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
+MIT, see [LICENSE](LICENSE).

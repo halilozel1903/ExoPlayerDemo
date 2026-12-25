@@ -1,11 +1,13 @@
 package com.halil.ozel.exoplayerdemo
 
-import android.app.AlertDialog
 import android.content.Context
+import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.util.UnstableApi
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 class TrackSelectionHelper(
     private val context: Context,
@@ -91,20 +93,21 @@ class TrackSelectionHelper(
             }
 
         if (labels.isEmpty()) {
-            AlertDialog.Builder(context)
+            MaterialAlertDialogBuilder(context)
                 .setMessage(R.string.tracks_unavailable)
                 .setPositiveButton(android.R.string.ok, null)
                 .show()
             return
         }
 
-        AlertDialog.Builder(context)
+        MaterialAlertDialogBuilder(context)
             .setTitle(titleRes)
             .setItems(labels.toTypedArray()) { _, which -> actions[which].invoke() }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
     }
 
+    @OptIn(UnstableApi::class)
     private fun formatLabel(
         trackType: @C.TrackType Int,
         format: Format,
