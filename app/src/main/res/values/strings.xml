@@ -1,21 +1,17 @@
 <resources>
-    <string name="app_name">ExoPlayerDemo</string>
-    <string name="brightness">Brightness</string>
-    <string name="lock">Lock</string>
-    <string name="rotate">Rotate</string>
-    <string name="speed">Speed</string>
-    <string name="language">Language</string>
+    <string name="app_name">ExoPlayer Demo</string>
+    <string name="minus">−</string>
+    <string name="plus">+</string>
     <string name="pip">PiP</string>
     <string name="mute">Mute</string>
     <string name="unmute">Unmute</string>
-    <string name="increase_speed">+</string>
-    <string name="decrease_speed">-</string>
-    <string name="default_speed">1.00x</string>
+    <string name="increase_speed">Play faster</string>
+    <string name="decrease_speed">Play slower</string>
     <string name="speed_format">%.2fx</string>
     <string name="stream">Stream</string>
     <string name="video_tracks">Video</string>
     <string name="audio_tracks">Audio</string>
-    <string name="text_tracks">Text</string>
+    <string name="text_tracks">Subtitles</string>
     <string name="retry">Retry</string>
     <string name="playback_error">Playback error: %1$s</string>
     <string name="tracks_unavailable">No tracks of this type are available yet.</string>
@@ -25,7 +21,7 @@
     <string name="track_selected">✓ %1$s</string>
     <string name="video_track_title">Video quality</string>
     <string name="audio_track_title">Audio track</string>
-    <string name="text_track_title">Text track</string>
+    <string name="text_track_title">Subtitles</string>
     <string name="choose_stream">Choose sample</string>
     <string name="stats_placeholder">play 0s • video — • drop 0 • bw —</string>
     <string name="resize_fit">Fit</string>

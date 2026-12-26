@@ -1,18 +1,28 @@
 package com.halil.ozel.exoplayerdemo
 
-import android.app.Activity
-import android.app.AlertDialog
 import android.app.PictureInPictureParams
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
 import android.util.Rational
-import android.view.View
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.annotation.OptIn
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
@@ -25,10 +35,11 @@ import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.session.MediaSession
 import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.SubtitleView
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.halil.ozel.exoplayerdemo.databinding.ActivityMainBinding
 import java.util.UUID
 
-class MainActivity : Activity() {
+class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private var player: ExoPlayer? = null
@@ -36,11 +47,10 @@ class MainActivity : Activity() {
     private var playbackPosition = 0L
     private var mediaItemIndex = 0
     private var playWhenReady = true
-    private var playbackSpeed = 1f
+    private var playbackSpeed = PlaybackSpeed.NORMAL
     private var isMuted = false
     private var repeatMode = Player.REPEAT_MODE_OFF
     private var shuffleModeEnabled = false
-    private var playbackStatsListener: PlaybackStatsListener? = null
     private var resizeMode = ResizeModeCycle.FIT
     private val cmcdSessionId: String = UUID.randomUUID().toString()
 
@@ -51,6 +61,14 @@ class MainActivity : Activity() {
             showPlaybackError(error)
         }
 
+        override fun onIsPlayingChanged(isPlaying: Boolean) = updatePipParams(isPlaying)
+
+        // The settings menu of the player view changes the speed too.
+        override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
+            playbackSpeed = playbackParameters.speed
+            updateSpeedText()
+        }
+
         override fun onPlaybackStateChanged(playbackState: Int) {
             if (playbackState == Player.STATE_READY || playbackState == Player.STATE_BUFFERING) {
                 hidePlaybackError()
@@ -58,7 +76,7 @@ class MainActivity : Activity() {
         }
 
         override fun onMediaItemTransition(
-            mediaItem: androidx.media3.common.MediaItem?,
+            mediaItem: MediaItem?,
             reason: Int,
         ) {
             hidePlaybackError()
@@ -66,9 +84,22 @@ class MainActivity : Activity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // The app is always dark, so the icons of the system bars are always light.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        )
         super.onCreate(savedInstanceState)
+        savedInstanceState?.let(::restorePlayback)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            view.updatePadding(bars.left, bars.top, bars.right, bars.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
         setupSpeedControls()
         setupMuteControl()
         setupPipControl()
@@ -76,6 +107,36 @@ class MainActivity : Activity() {
         setupRetryControl()
         setupResizeControl()
         applySubtitleStyle()
+        updateLayout(resources.configuration)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        updateLayout(newConfig)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        rememberPlayback()
+        outState.putInt(KEY_ITEM, mediaItemIndex)
+        outState.putLong(KEY_POSITION, playbackPosition)
+        outState.putBoolean(KEY_PLAY, playWhenReady)
+        outState.putFloat(KEY_SPEED, playbackSpeed)
+        outState.putBoolean(KEY_MUTED, isMuted)
+        outState.putInt(KEY_REPEAT, repeatMode)
+        outState.putBoolean(KEY_SHUFFLE, shuffleModeEnabled)
+        outState.putInt(KEY_RESIZE, resizeMode)
+    }
+
+    private fun restorePlayback(state: Bundle) {
+        mediaItemIndex = state.getInt(KEY_ITEM)
+        playbackPosition = state.getLong(KEY_POSITION)
+        playWhenReady = state.getBoolean(KEY_PLAY)
+        playbackSpeed = state.getFloat(KEY_SPEED)
+        isMuted = state.getBoolean(KEY_MUTED)
+        repeatMode = state.getInt(KEY_REPEAT)
+        shuffleModeEnabled = state.getBoolean(KEY_SHUFFLE)
+        resizeMode = state.getInt(KEY_RESIZE)
     }
 
     override fun onStart() {
@@ -83,23 +144,9 @@ class MainActivity : Activity() {
         initializePlayer()
     }
 
-    override fun onResume() {
-        super.onResume()
-        if (player == null) {
-            initializePlayer()
-        }
-    }
-
-    override fun onPause() {
-        super.onPause()
-        if (!isInPipMode() && Build.VERSION.SDK_INT <= 23) {
-            releasePlayer()
-        }
-    }
-
     override fun onStop() {
         super.onStop()
-        if (!isInPipMode()) {
+        if (!isInPictureInPictureMode) {
             releasePlayer()
         }
     }
@@ -111,13 +158,8 @@ class MainActivity : Activity() {
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        enterPipMode()
-    }
-
-    @Deprecated("Deprecated in Java")
-    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean) {
-        super.onPictureInPictureModeChanged(isInPictureInPictureMode)
-        onPipModeChanged(isInPictureInPictureMode)
+        // Android 12 and newer do this by themselves, see updatePipParams().
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && player?.isPlaying == true) enterPipMode()
     }
 
     override fun onPictureInPictureModeChanged(
@@ -167,7 +209,6 @@ class MainActivity : Activity() {
                 updateStatsOverlay(statsListener.combinedPlaybackStats)
             }
         })
-        playbackStatsListener = statsListener
 
         exoPlayer.playWhenReady = playWhenReady
         exoPlayer.setPlaybackSpeed(playbackSpeed)
@@ -185,6 +226,7 @@ class MainActivity : Activity() {
         updateStatsOverlay(statsListener.combinedPlaybackStats)
     }
 
+    @OptIn(UnstableApi::class)
     private fun updateStatsOverlay(stats: PlaybackStats) {
         binding.statsText.text = PlaybackStatsText.format(
             playTimeMs = stats.totalPlayTimeMs,
@@ -195,8 +237,8 @@ class MainActivity : Activity() {
     }
 
     private fun setupSpeedControls() {
-        binding.increaseSpeedButton.setOnClickListener { changePlaybackSpeed(0.25f) }
-        binding.decreaseSpeedButton.setOnClickListener { changePlaybackSpeed(-0.25f) }
+        binding.increaseSpeedButton.setOnClickListener { changePlaybackSpeed(PlaybackSpeed.faster(playbackSpeed)) }
+        binding.decreaseSpeedButton.setOnClickListener { changePlaybackSpeed(PlaybackSpeed.slower(playbackSpeed)) }
         updateSpeedText()
     }
 
@@ -210,6 +252,7 @@ class MainActivity : Activity() {
     }
 
     private fun setupPipControl() {
+        binding.pipButton.isEnabled = packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
         binding.pipButton.setOnClickListener { enterPipMode() }
     }
 
@@ -230,7 +273,7 @@ class MainActivity : Activity() {
 
     private fun showStreamPicker() {
         val player = player ?: return
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(R.string.choose_stream)
             .setItems(DemoStreams.titles()) { _, which ->
                 player.seekTo(which, 0L)
@@ -246,11 +289,11 @@ class MainActivity : Activity() {
             R.string.playback_error,
             "${error.errorCodeName}: ${error.message}",
         )
-        binding.errorContainer.visibility = View.VISIBLE
+        binding.errorContainer.isVisible = true
     }
 
     private fun hidePlaybackError() {
-        binding.errorContainer.visibility = View.GONE
+        binding.errorContainer.isVisible = false
     }
 
     @OptIn(UnstableApi::class)
@@ -285,8 +328,8 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun changePlaybackSpeed(delta: Float) {
-        playbackSpeed = (playbackSpeed + delta).coerceIn(MIN_SPEED, MAX_SPEED)
+    private fun changePlaybackSpeed(speed: Float) {
+        playbackSpeed = speed
         player?.setPlaybackSpeed(playbackSpeed)
         updateSpeedText()
     }
@@ -300,38 +343,59 @@ class MainActivity : Activity() {
     }
 
     private fun enterPipMode() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-            return
-        }
-        val params = PictureInPictureParams.Builder()
+        if (!binding.pipButton.isEnabled) return
+        enterPictureInPictureMode(pipParams(isPlaying = false))
+    }
+
+    /** A video that plays follows the user to the home screen. A paused one doesn't. */
+    private fun updatePipParams(isPlaying: Boolean) {
+        if (binding.pipButton.isEnabled) setPictureInPictureParams(pipParams(isPlaying))
+    }
+
+    private fun pipParams(isPlaying: Boolean): PictureInPictureParams {
+        val video = Rect().also(binding.playerView::getGlobalVisibleRect)
+        return PictureInPictureParams.Builder()
             .setAspectRatio(Rational(16, 9))
+            .setSourceRectHint(video)
+            .apply {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) setAutoEnterEnabled(isPlaying)
+            }
             .build()
-        enterPictureInPictureMode(params)
     }
 
     @OptIn(UnstableApi::class)
     private fun onPipModeChanged(isInPictureInPictureMode: Boolean) {
         binding.playerView.useController = !isInPictureInPictureMode
-        val overlay = if (isInPictureInPictureMode) View.GONE else View.VISIBLE
-        binding.playbackControls.visibility = overlay
-        binding.statsText.visibility = overlay
+        binding.statsText.isVisible = !isInPictureInPictureMode
+        updateLayout(resources.configuration)
         if (isInPictureInPictureMode) {
             hidePlaybackError()
         }
     }
 
-    private fun isInPipMode(): Boolean {
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && isInPictureInPictureMode
+    /** The video fills the screen when the phone is turned. The buttons come back in portrait. */
+    private fun updateLayout(configuration: Configuration) {
+        val fullScreen = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        binding.playbackControls.isVisible = !fullScreen && !isInPictureInPictureMode
+        WindowCompat.getInsetsController(window, binding.root).apply {
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            if (fullScreen) hide(WindowInsetsCompat.Type.systemBars()) else show(WindowInsetsCompat.Type.systemBars())
+        }
     }
 
-    private fun releasePlayer() {
+    private fun rememberPlayback() {
         player?.let { exoPlayer ->
             playbackPosition = exoPlayer.currentPosition
             mediaItemIndex = exoPlayer.currentMediaItemIndex
             playWhenReady = exoPlayer.playWhenReady
-            playbackSpeed = exoPlayer.playbackParameters.speed
             repeatMode = exoPlayer.repeatMode
             shuffleModeEnabled = exoPlayer.shuffleModeEnabled
+        }
+    }
+
+    private fun releasePlayer() {
+        player?.let { exoPlayer ->
+            rememberPlayback()
             exoPlayer.removeListener(playerListener)
             binding.playerView.player = null
             mediaSession?.release()
@@ -339,13 +403,18 @@ class MainActivity : Activity() {
             exoPlayer.release()
         }
         player = null
-        playbackStatsListener = null
     }
 
     companion object {
         private const val SEEK_INCREMENT_MS = 15_000L
         private const val MIN_LOADABLE_RETRY_COUNT = 6
-        private const val MIN_SPEED = 0.5f
-        private const val MAX_SPEED = 2f
+        private const val KEY_ITEM = "item"
+        private const val KEY_POSITION = "position"
+        private const val KEY_PLAY = "play"
+        private const val KEY_SPEED = "speed"
+        private const val KEY_MUTED = "muted"
+        private const val KEY_REPEAT = "repeat"
+        private const val KEY_SHUFFLE = "shuffle"
+        private const val KEY_RESIZE = "resize"
     }
 }
