@@ -51,8 +51,13 @@ class TrackSelectionHelper(
         val labels = mutableListOf<String>()
         val actions = mutableListOf<() -> Unit>()
 
+        val parameters = player.trackSelectionParameters
+        val disabled = trackType in parameters.disabledTrackTypes
+        // An adaptive selection has many tracks. Only a track that was picked by hand gets the check mark.
+        val picked = parameters.overrides.values.firstOrNull { it.type == trackType }
+
         if (includeAuto) {
-            labels += context.getString(R.string.track_auto)
+            labels += marked(context.getString(R.string.track_auto), !disabled && picked == null)
             actions += {
                 player.trackSelectionParameters = player.trackSelectionParameters
                     .buildUpon()
@@ -62,7 +67,7 @@ class TrackSelectionHelper(
             }
         }
         if (includeDisable) {
-            labels += context.getString(R.string.track_disable)
+            labels += marked(context.getString(R.string.track_disable), disabled)
             actions += {
                 player.trackSelectionParameters = player.trackSelectionParameters
                     .buildUpon()
@@ -80,7 +85,15 @@ class TrackSelectionHelper(
                         continue
                     }
                     val format = group.getTrackFormat(index)
-                    labels += formatLabel(trackType, format, group.isTrackSelected(index))
+                    labels += marked(
+                        formatLabel(trackType, format),
+                        // Without an "auto" entry the check mark shows what the player chose.
+                        if (includeAuto) {
+                            picked?.mediaTrackGroup == group.mediaTrackGroup && index in picked.trackIndices
+                        } else {
+                            group.isTrackSelected(index)
+                        },
+                    )
                     val mediaTrackGroup = group.mediaTrackGroup
                     actions += {
                         player.trackSelectionParameters = player.trackSelectionParameters
@@ -111,9 +124,8 @@ class TrackSelectionHelper(
     private fun formatLabel(
         trackType: @C.TrackType Int,
         format: Format,
-        selected: Boolean,
     ): String {
-        val body = when (trackType) {
+        return when (trackType) {
             C.TRACK_TYPE_VIDEO -> {
                 val height = if (format.height != Format.NO_VALUE) {
                     "${format.height}p"
@@ -139,6 +151,8 @@ class TrackSelectionHelper(
             }
             else -> format.label ?: format.language ?: context.getString(R.string.track_unknown)
         }
-        return if (selected) context.getString(R.string.track_selected, body) else body
     }
+
+    private fun marked(label: String, selected: Boolean): String =
+        if (selected) context.getString(R.string.track_selected, label) else label
 }
