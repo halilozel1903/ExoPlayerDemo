@@ -8,7 +8,9 @@
 
 A Kotlin app that plays HLS, DASH and MP4 with ExoPlayer from [Jetpack Media3](https://developer.android.com/media/media3), and shows how to use what the player offers beyond play and pause.
 
-<!-- shots -->
+| Playing | Video quality | Streams | Full screen |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/playing.png" width="220" alt="Playing"> | <img src="docs/screenshots/quality.png" width="220" alt="Video quality"> | <img src="docs/screenshots/streams.png" width="220" alt="Streams"> | <img src="docs/screenshots/landscape.png" width="220" alt="Full screen"> |
 
 The video is [Tears of Steel](https://mango.blender.org/), an open movie by the Blender Foundation (CC BY 3.0).
 
